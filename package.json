@@ -45,5 +45,8 @@
   },
   "engines": {
     "node": ">=18"
+  },
+  "overrides": {
+    "@react-native-async-storage/async-storage": "$@react-native-async-storage/async-storage"
   }
 }
