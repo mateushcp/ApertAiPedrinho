@@ -1,4 +1,35 @@
 {
-  "name": "ApertAi",
-  "displayName": "ApertAi"
+  "expo": {
+    "name": "Apertai",
+    "slug": "apertai-pedrinho",
+    "version": "0.1.0",
+    "scheme": "apertai",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "icon": "./assets/icon.png",
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#0a0a0a"
+    },
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.apertai.pedrinho"
+    },
+    "android": {
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#0a0a0a"
+      },
+      "package": "com.apertai.pedrinho"
+    },
+    "web": {
+      "bundler": "metro",
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-web-browser"
+    ],
+    "owner": "mateushcp"
+  }
 }

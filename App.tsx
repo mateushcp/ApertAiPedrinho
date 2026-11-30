@@ -1,36 +1,36 @@
-// import React from 'react';
-// import Navigation from './src/navigation';
-import { View, Text, StyleSheet } from 'react-native';
-
-// export default function App() {
-//   const styles = StyleSheet.create({
-//     container: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#6200EE' },
-//     text: { fontSize: 24, color: '#FFF' },
-//   });
-  
-//   return (
-//     <View style={styles.container}>
-//       <Text style={styles.text}>My Awesome App</Text>
-//     </View>
-//   );
-// }
-
-import React from 'react';
-import Navigation from './src/navigation';
 import 'react-native-gesture-handler';
-// import { enableScreens } from 'react-native-screens';
+import React, { useState } from 'react';
+import { StatusBar } from 'expo-status-bar';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { AuthProvider } from './src/contexts/AuthContext';
+import { FavoritesProvider } from './src/contexts/FavoritesContext';
+import RootNavigator from './src/navigation';
+import SplashScreen from './src/screens/Splash/SplashScreen';
 
-
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      retry: 1,
+      refetchOnWindowFocus: false,
+    },
+  },
+});
 
 export default function App() {
-  // enableScreens();
-  const styles = StyleSheet.create({
-    container: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#6200EE' },
-    text: { fontSize: 24, color: '#FFF' }})
+  const [splashDone, setSplashDone] = useState(false);
 
-    return (
-    <View style={styles.container}>
-      <Text style={styles.text}>My Awesome App</Text>
-    </View>
+  return (
+    <SafeAreaProvider>
+      <QueryClientProvider client={queryClient}>
+        <AuthProvider>
+          <FavoritesProvider>
+            <StatusBar style="light" />
+            <RootNavigator />
+            {!splashDone && <SplashScreen onFinish={() => setSplashDone(true)} />}
+          </FavoritesProvider>
+        </AuthProvider>
+      </QueryClientProvider>
+    </SafeAreaProvider>
   );
 }

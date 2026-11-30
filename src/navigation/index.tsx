@@ -1,27 +1,80 @@
 import React from 'react';
-import { NavigationContainer } from '@react-navigation/native';
+import { ActivityIndicator, View } from 'react-native';
+import { NavigationContainer, DefaultTheme, Theme } from '@react-navigation/native';
 import { createStackNavigator } from '@react-navigation/stack';
-// import SplashScreen from '../screens/Splash/SplashScreen.tsx';
-import LoginScreen from '../screens/Login/LoginScreen.tsx';
-import HomeScreen from '../screens/Home/HomeScreen.tsx';
+import LoginScreen from '../screens/Login/LoginScreen';
+import HomeScreen from '../screens/Home/HomeScreen';
+import SearchFlowScreen from '../screens/Search/SearchFlowScreen';
+import VideosScreen from '../screens/Videos/VideosScreen';
+import AddFavoriteScreen from '../screens/Favorites/AddFavoriteScreen';
+import { useAuth } from '../contexts/AuthContext';
+import { COLORS } from '../utils/constants';
+
+export type VideosRouteParams = {
+  stateId: string;
+  stateLabel: string;
+  cityId: string;
+  cityLabel: string;
+  arenaId: string | number;
+  arenaName: string;
+  subcourt: string;
+};
 
 export type RootStackParamList = {
-    Login: undefined;
-    Home: undefined;
-  };
+  Login: undefined;
+  Home: undefined;
+  SearchFlow: undefined;
+  Videos: VideosRouteParams;
+  AddFavorite: undefined;
+};
 
 const Stack = createStackNavigator<RootStackParamList>();
 
-const Navigation = () => {
+const navTheme: Theme = {
+  ...DefaultTheme,
+  dark: true,
+  colors: {
+    ...DefaultTheme.colors,
+    background: COLORS.background,
+    card: COLORS.backgroundCard,
+    text: COLORS.text,
+    border: COLORS.border,
+    primary: COLORS.primary,
+    notification: COLORS.error,
+  },
+};
+
+const RootNavigator: React.FC = () => {
+  const { user, loading } = useAuth();
+
+  if (loading) {
+    return (
+      <View style={{ flex: 1, backgroundColor: COLORS.background, justifyContent: 'center', alignItems: 'center' }}>
+        <ActivityIndicator color={COLORS.primary} size="large" />
+      </View>
+    );
+  }
+
   return (
-    <NavigationContainer>
-      <Stack.Navigator initialRouteName="Login" screenOptions={{ headerShown: false }}>
-        {/* <Stack.Screen name="Splash" component={SplashScreen} /> */}
-        <Stack.Screen name="Login" component={LoginScreen} />
-        <Stack.Screen name="Home" component={HomeScreen} />
+    <NavigationContainer theme={navTheme}>
+      <Stack.Navigator screenOptions={{ headerShown: false }}>
+        {user ? (
+          <>
+            <Stack.Screen name="Home" component={HomeScreen} />
+            <Stack.Screen name="SearchFlow" component={SearchFlowScreen} />
+            <Stack.Screen name="Videos" component={VideosScreen} />
+            <Stack.Screen
+              name="AddFavorite"
+              component={AddFavoriteScreen}
+              options={{ presentation: 'modal' }}
+            />
+          </>
+        ) : (
+          <Stack.Screen name="Login" component={LoginScreen} />
+        )}
       </Stack.Navigator>
     </NavigationContainer>
   );
 };
 
-export default Navigation;
+export default RootNavigator;
