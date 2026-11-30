@@ -1,0 +1,62 @@
+# Automacao de release iOS: cria a versao no App Store Connect,
+# anexa o build ja enviado pro TestFlight (via eas submit) e envia para revisao.
+# Rodado pela pipeline .github/workflows/native-release.yml (ou local: bundle exec fastlane ios submit_review)
+require "json"
+require "base64"
+
+default_platform(:ios)
+
+DEFAULT_RELEASE_NOTES = "Melhorias de desempenho e correcoes de bugs."
+
+platform :ios do
+  desc "Cria a versao no App Store Connect e envia para revisao da Apple"
+  lane :submit_review do
+    api_key = app_store_connect_api_key(
+      key_id: ENV["ASC_KEY_ID"],
+      issuer_id: ENV["ASC_ISSUER_ID"],
+      key_content: ENV["ASC_KEY_CONTENT"],
+      is_key_content_base64: true
+    )
+
+    version = JSON.parse(File.read("../app.json"))["expo"]["version"]
+    UI.message("Enviando versao #{version} para revisao da Apple")
+
+    # A Apple exige "O que ha de novo" (whatsNew) pra submeter update de app ja
+    # publicado, mas o deliver roda com skip_metadata — preenche direto via API.
+    # Na primeira passada do retry a versao pode ainda nao existir (o deliver e
+    # quem cria); nesse caso pula e a proxima tentativa do loop preenche.
+    Spaceship::ConnectAPI.token = Spaceship::ConnectAPI::Token.create(
+      key_id: ENV["ASC_KEY_ID"],
+      issuer_id: ENV["ASC_ISSUER_ID"],
+      key: Base64.decode64(ENV["ASC_KEY_CONTENT"])
+    )
+    app = Spaceship::ConnectAPI::App.find("com.apertai.app")
+    edit_version = app.get_edit_app_store_version
+    if edit_version
+      edit_version.get_app_store_version_localizations.each do |loc|
+        if loc.whats_new.to_s.strip.empty?
+          loc.update(attributes: { "whatsNew" => DEFAULT_RELEASE_NOTES })
+          UI.message("whatsNew preenchido para #{loc.locale}")
+        end
+      end
+    end
+
+    deliver(
+      api_key: api_key,
+      app_identifier: "com.apertai.app",
+      app_version: version,
+      build_number: nil,
+      submit_for_review: true,
+      automatic_release: true,
+      skip_metadata: true,
+      skip_screenshots: true,
+      skip_binary_upload: true,
+      force: true,
+      precheck_include_in_app_purchases: false,
+      submission_information: {
+        add_id_info_uses_idfa: false,
+        export_compliance_uses_encryption: false
+      }
+    )
+  end
+end

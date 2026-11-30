@@ -1,0 +1,5 @@
+# Mesmo esquema do GerenciAiMobile: arquivos que nao devem mudar o runtimeVersion
+eas.json
+ios/Podfile.lock
+ios/**/*.xcworkspace
+credentials/**

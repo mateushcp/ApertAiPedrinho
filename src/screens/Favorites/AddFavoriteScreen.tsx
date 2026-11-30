@@ -9,6 +9,7 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { Feather } from '@expo/vector-icons';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigation } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
@@ -218,7 +219,7 @@ const ListItem: React.FC<{
       <Text style={[styles.listItemTitle, active && styles.listItemTitleActive]}>{title}</Text>
       <Text style={styles.listItemSubtitle}>{subtitle}</Text>
     </View>
-    {active && <Text style={styles.checkmark}>✓</Text>}
+    {active && <Feather name="check" size={18} color={COLORS.primaryLight} />}
   </Pressable>
 );
 

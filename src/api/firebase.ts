@@ -14,22 +14,16 @@ const firebaseConfig = {
 };
 
 /**
- * OAuth Client IDs for Google Sign-In via expo-auth-session.
- *
- * Where to get them (pick the same Firebase/GCP project `apertai`, number 893772993623):
- *   Google Cloud Console → APIs & Services → Credentials → OAuth 2.0 Client IDs
- *
- *   - GOOGLE_WEB_CLIENT_ID:     "Web client (auto created by Google Service)"
- *                               — used by Expo Go and as the Firebase audience
- *   - GOOGLE_IOS_CLIENT_ID:     iOS client (bundle id: com.apertai.pedrinho) — only for dev/prod builds
- *   - GOOGLE_ANDROID_CLIENT_ID: Android client (package: com.apertai.pedrinho) — only for dev/prod builds
- *
- * For Expo Go, only GOOGLE_WEB_CLIENT_ID is strictly required.
+ * OAuth clients (projeto GCP `apertai`, 893772993623):
+ *  - WEB: "Web client (auto created by Google Service)" — audiência do idToken aceita pelo Firebase.
+ *  - IOS: criado ao registrar o app iOS com.apertai.app no Firebase.
+ *  - Android: não precisa de ID no código; o Google valida pelo package + SHA-1 da assinatura
+ *    (cadastrar o SHA-1 do upload key do EAS E o do "App signing" do Play no Firebase).
  */
 export const GOOGLE_WEB_CLIENT_ID =
   '893772993623-6t56lvklu526o2iat0e7m6atk1cmh0tb.apps.googleusercontent.com';
-export const GOOGLE_IOS_CLIENT_ID: string | undefined = undefined;
-export const GOOGLE_ANDROID_CLIENT_ID: string | undefined = undefined;
+export const GOOGLE_IOS_CLIENT_ID =
+  '893772993623-9c2c5h05s4n088fttg5156d8ddgef09o.apps.googleusercontent.com';
 
 const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
 

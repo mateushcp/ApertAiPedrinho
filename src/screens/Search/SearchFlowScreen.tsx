@@ -8,6 +8,7 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { Feather } from '@expo/vector-icons';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigation } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
@@ -78,6 +79,7 @@ const SearchFlowScreen: React.FC = () => {
     <SafeAreaView style={styles.safe} edges={['top']}>
       <View style={styles.header}>
         <Pressable onPress={() => navigation.goBack()} style={styles.backBtn}>
+          <Feather name="chevron-left" size={20} color={COLORS.textMuted} />
           <Text style={styles.backBtnText}>Voltar</Text>
         </Pressable>
         <Text style={styles.headerTitle}>Buscar vídeo</Text>
@@ -197,7 +199,7 @@ const ListItem: React.FC<{
       <Text style={[styles.listItemTitle, active && styles.listItemTitleActive]}>{title}</Text>
       <Text style={styles.listItemSubtitle}>{subtitle}</Text>
     </View>
-    {active && <Text style={styles.checkmark}>✓</Text>}
+    {active && <Feather name="check" size={18} color={COLORS.primaryLight} />}
   </Pressable>
 );
 
@@ -211,7 +213,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: COLORS.border,
   },
-  backBtn: { width: 72 },
+  backBtn: { width: 72, flexDirection: 'row', alignItems: 'center' },
   backBtnText: { color: COLORS.textMuted, fontSize: 14, fontWeight: '600' },
   headerTitle: { flex: 1, color: COLORS.text, fontSize: 16, fontWeight: '700', textAlign: 'center' },
   scroll: { padding: 20, paddingBottom: 140 },

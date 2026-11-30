@@ -10,6 +10,7 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { Feather } from '@expo/vector-icons';
 import DateTimePicker, { DateTimePickerEvent } from '@react-native-community/datetimepicker';
 import { useQuery } from '@tanstack/react-query';
 import { RouteProp, useNavigation, useRoute } from '@react-navigation/native';
@@ -62,73 +63,70 @@ const VideosScreen: React.FC = () => {
     }
   }, [params, navigation]);
 
-  if (!params) return null;
-
   const isoDate = toIsoDate(date);
+  const base = params
+    ? {
+        state: params.stateId,
+        city: params.cityLabel,
+        arenaName: params.arenaName,
+        date: isoDate,
+        subcourt: params.subcourt,
+      }
+    : null;
 
   const {
     data: hoursData,
     isFetching: isFetchingHours,
+    isError: hoursError,
+    refetch: refetchHours,
   } = useQuery({
-    queryKey: [
-      'videoHours',
-      params.stateId,
-      params.cityLabel,
-      params.arenaName,
-      isoDate,
-      params.subcourt,
-    ],
-    queryFn: () =>
-      getVideoHours({
-        state: params.stateId,
-        city: params.cityLabel,
-        arenaName: params.arenaName,
-        date: isoDate,
-        subcourt: params.subcourt,
-      }),
+    queryKey: ['videoHours', base],
+    queryFn: () => getVideoHours(base!),
+    enabled: !!base,
   });
 
   const hours = useMemo(() => normalizeHours(hoursData), [hoursData]);
 
-  const { data: videosData, isFetching: isFetchingVideos } = useQuery({
-    queryKey: [
-      'videosByHour',
-      params.stateId,
-      params.cityLabel,
-      params.arenaName,
-      isoDate,
-      params.subcourt,
-      selectedHour,
-    ],
-    queryFn: () =>
-      getVideosByHour({
-        state: params.stateId,
-        city: params.cityLabel,
-        arenaName: params.arenaName,
-        date: isoDate,
-        subcourt: params.subcourt,
-        hour: selectedHour!,
-      }),
-    enabled: selectedHour !== null,
+  const {
+    data: videosData,
+    isFetching: isFetchingVideos,
+    isError: videosError,
+    refetch: refetchVideos,
+  } = useQuery({
+    queryKey: ['videosByHour', base, selectedHour],
+    queryFn: () => getVideosByHour({ ...base!, hour: selectedHour! }),
+    enabled: !!base && selectedHour !== null,
+    // As URLs dos vídeos são assinadas e expiram em ~45 min.
+    staleTime: 10 * 60 * 1000,
+    gcTime: 30 * 60 * 1000,
   });
 
   useEffect(() => {
     setSelectedHour(null);
-  }, [isoDate, params.subcourt, params.arenaName]);
+  }, [isoDate, params?.subcourt, params?.arenaName]);
+
+  // Abre direto no horário mais recente do dia.
+  useEffect(() => {
+    if (selectedHour === null && hours.length > 0) setSelectedHour(hours[hours.length - 1]);
+  }, [hours, selectedHour]);
 
   const handleDateChange = (_e: DateTimePickerEvent, selected?: Date) => {
-    if (Platform.OS !== 'ios') setShowDatePicker(false);
+    // Android fecha sozinho; no iOS (calendário inline) fecha ao escolher o dia.
+    setShowDatePicker(false);
     if (selected) setDate(selected);
   };
 
   const videos: VideoItem[] = Array.isArray(videosData) ? videosData : [];
+
+  if (!params) return null;
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
       {/* Header with back button */}
       <View style={styles.header}>
         <Pressable onPress={() => navigation.goBack()} style={styles.backBtn}>
-          <Text style={styles.backBtnText}>‹ Voltar</Text>
+          <Feather name="chevron-left" size={20} color={COLORS.textMuted} />
+          <Text style={styles.backBtnText}>Voltar</Text>
         </Pressable>
         <View style={{ flex: 1, alignItems: 'center' }}>
           <Text style={styles.headerTitle} numberOfLines={1}>{params.arenaName}</Text>
@@ -166,6 +164,10 @@ const VideosScreen: React.FC = () => {
             <View style={{ paddingVertical: 16, alignItems: 'center' }}>
               <ActivityIndicator color={COLORS.primary} />
             </View>
+          ) : hoursError ? (
+            <Pressable onPress={() => refetchHours()}>
+              <Text style={styles.errorText}>Erro ao carregar horários. Toque para tentar de novo.</Text>
+            </Pressable>
           ) : hours.length === 0 ? (
             <Text style={styles.emptyText}>Nenhum vídeo para essa data.</Text>
           ) : (
@@ -198,7 +200,7 @@ const VideosScreen: React.FC = () => {
         data={videos}
         keyExtractor={(item, idx) => `${item.videoUrl ?? 'v'}-${idx}`}
         contentContainerStyle={styles.videosList}
-        renderItem={({ item }) => <VideoCard video={item} />}
+        renderItem={({ item }) => <VideoCard video={item} arenaName={params.arenaName} />}
         ListEmptyComponent={
           selectedHour === null ? (
             <Text style={styles.helperText}>Selecione um horário para ver os vídeos.</Text>
@@ -206,6 +208,12 @@ const VideosScreen: React.FC = () => {
             <View style={{ paddingVertical: 24, alignItems: 'center' }}>
               <ActivityIndicator color={COLORS.primary} />
             </View>
+          ) : videosError ? (
+            <Pressable onPress={() => refetchVideos()}>
+              <Text style={[styles.helperText, { color: COLORS.error }]}>
+                Erro ao carregar vídeos. Toque para tentar de novo.
+              </Text>
+            </Pressable>
           ) : (
             <Text style={styles.helperText}>Nenhum vídeo neste horário.</Text>
           )
@@ -225,7 +233,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: COLORS.border,
   },
-  backBtn: { width: 72 },
+  backBtn: { width: 72, flexDirection: 'row', alignItems: 'center' },
   backBtnText: { color: COLORS.textMuted, fontSize: 14, fontWeight: '600' },
   headerTitle: { color: COLORS.text, fontSize: 15, fontWeight: '700' },
   headerSubtitle: { color: COLORS.textSubtle, fontSize: 11, marginTop: 2 },
@@ -275,6 +283,7 @@ const styles = StyleSheet.create({
   hourChipActive: { backgroundColor: COLORS.primary, borderColor: COLORS.primary },
   hourChipText: { color: COLORS.textMuted, fontSize: 13, fontWeight: '700' },
   hourChipTextActive: { color: '#fff' },
+  errorText: { color: COLORS.error, fontSize: 12, marginTop: 8 },
   emptyText: { color: COLORS.textSubtle, fontSize: 12, paddingHorizontal: 20, marginTop: 8 },
   helperText: { color: COLORS.textSubtle, fontSize: 12, textAlign: 'center', marginTop: 24 },
   videosList: { paddingHorizontal: 20, paddingTop: 16, paddingBottom: 40, gap: 16 },

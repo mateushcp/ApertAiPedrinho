@@ -1,0 +1,100 @@
+name: Release Nativa (build + lojas + revisao)
+
+# Dispara quando expo.version muda no app.json num push pra main.
+# eas build (iOS+Android) -> auto-submit nas duas lojas ->
+# iOS: fastlane cria a versao no App Store Connect e envia pra revisao.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'app.json'
+  workflow_dispatch:
+    inputs:
+      submit_only:
+        description: 'Pular build/submit EAS e so reenviar o iOS pra revisao da Apple'
+        required: false
+        default: 'false'
+
+jobs:
+  check-version:
+    runs-on: ubuntu-latest
+    outputs:
+      changed: ${{ steps.diff.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Versao mudou?
+        id: diff
+        run: |
+          if git diff HEAD^ HEAD -- app.json | grep -E '^\+.*"version"'; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  build-and-release:
+    needs: check-version
+    if: needs.check-version.outputs.changed == 'true' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      # Credenciais gitignoradas: em CI vem dos secrets.
+      - name: Materializar credenciais das lojas
+        if: inputs.submit_only != 'true'
+        run: |
+          mkdir -p credentials/android credentials/ios
+          printf '%s' "$GOOGLE_SERVICE_ACCOUNT_KEY" > credentials/android/service-account.json
+          printf '%s' "$ASC_KEY_CONTENT" | base64 -d > credentials/ios/AuthKey_${ASC_KEY_ID}.p8
+        env:
+          GOOGLE_SERVICE_ACCOUNT_KEY: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_KEY }}
+          ASC_KEY_CONTENT: ${{ secrets.ASC_KEY_CONTENT }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+
+      - name: Build + submit nas lojas
+        if: inputs.submit_only != 'true'
+        run: eas build --platform all --profile production --non-interactive --auto-submit --wait
+
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.2'
+
+      - name: Instalar fastlane
+        run: gem install fastlane --no-document
+
+      # O binario leva ~10-20 min processando no App Store Connect; repete so
+      # enquanto a causa for essa (erro de metadado nunca se resolve sozinho).
+      - name: Enviar iOS para revisao da Apple
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_CONTENT: ${{ secrets.ASC_KEY_CONTENT }}
+        run: |
+          for i in $(seq 1 20); do
+            saida=$(fastlane ios submit_review 2>&1) && {
+              echo "$saida"; echo "Enviado para revisao da Apple"; exit 0
+            }
+            echo "$saida"
+            if echo "$saida" | grep -qiE "missing a required attribute|not in valid state|cannot be reviewed|ITMS-[0-9]+"; then
+              echo "::error::Envio recusado pelo App Store Connect por metadado — corrija no ASC e re-execute com submit_only=true."
+              exit 1
+            fi
+            echo "Build ainda processando no ASC (tentativa $i/20), aguardando 90s..."
+            sleep 90
+          done
+          echo "Nao foi possivel enviar para revisao apos 30 min" >&2
+          exit 1

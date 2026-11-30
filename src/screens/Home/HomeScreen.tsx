@@ -32,7 +32,8 @@ if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental
 
 const HomeScreen: React.FC = () => {
   const navigation = useNavigation<NavProp>();
-  const { user, signOut } = useAuth();
+  const { user } = useAuth();
+  const firstName = (user?.displayName || user?.email?.split('@')[0] || '').trim().split(' ')[0];
   const {
     favorites,
     defaultFavoriteId,
@@ -115,11 +116,16 @@ const HomeScreen: React.FC = () => {
         <View style={{ flex: 1 }}>
           <Text style={styles.logo}>Apertai</Text>
           <Text style={styles.subtitle} numberOfLines={1}>
-            Olá{user?.email ? `, ${user.email.split('@')[0]}` : ''}
+            Olá{firstName ? `, ${firstName}` : ''}
           </Text>
         </View>
-        <Pressable onPress={signOut} style={styles.signOutBtn}>
-          <Text style={styles.signOutText}>Sair</Text>
+        <Pressable
+          onPress={() => navigation.navigate('Account')}
+          style={styles.signOutBtn}
+          hitSlop={8}
+          accessibilityLabel="Minha conta"
+        >
+          <Feather name="user" size={18} color={COLORS.textMuted} />
         </Pressable>
       </View>
 
@@ -152,7 +158,9 @@ const HomeScreen: React.FC = () => {
             onPress={() => navigation.navigate('AddFavorite')}
             style={({ pressed }) => [styles.emptyFavBox, pressed && { opacity: 0.85 }]}
           >
-            <Text style={styles.emptyFavEmoji}>⭐</Text>
+            <View style={styles.emptyFavIcon}>
+              <Feather name="star" size={24} color={COLORS.primaryLight} />
+            </View>
             <Text style={styles.emptyFavTitle}>Salve uma arena</Text>
             <Text style={styles.emptyFavSubtitle}>
               Deixe suas quadras favoritas prontinhas — abre o app e já escolhe
@@ -172,7 +180,7 @@ const HomeScreen: React.FC = () => {
                   >
                     <View style={{ flex: 1 }}>
                       <View style={styles.favCardTitleRow}>
-                        {isDefault && <Text style={styles.favStar}>★</Text>}
+                        {isDefault && <Feather name="star" size={13} color={COLORS.primaryLight} />}
                         <Text style={styles.favCardTitle} numberOfLines={1}>
                           {fav.arenaName}
                         </Text>
@@ -182,9 +190,12 @@ const HomeScreen: React.FC = () => {
                         {fav.subCourts.length === 1 ? '' : 's'}
                       </Text>
                     </View>
-                    <Text style={[styles.favCardChevron, isExpanded && styles.favCardChevronOpen]}>
-                      ›
-                    </Text>
+                    <Feather
+                      name={isExpanded ? 'chevron-down' : 'chevron-right'}
+                      size={20}
+                      color={isExpanded ? COLORS.primaryLight : COLORS.textMuted}
+                      style={{ marginLeft: 12 }}
+                    />
                   </Pressable>
 
                   {isExpanded && (
@@ -205,7 +216,7 @@ const HomeScreen: React.FC = () => {
                               ]}
                             >
                               <Text style={styles.subCourtChipText}>{sc}</Text>
-                              <Text style={styles.subCourtChipArrow}>→</Text>
+                              <Feather name="arrow-right" size={14} color={COLORS.primaryLight} />
                             </Pressable>
                           ))}
                         </View>
@@ -272,13 +283,14 @@ const styles = StyleSheet.create({
   logo: { color: COLORS.primary, fontSize: 26, fontWeight: '800', letterSpacing: -0.5 },
   subtitle: { color: COLORS.textMuted, fontSize: 12, marginTop: 2 },
   signOutBtn: {
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 10,
+    width: 40,
+    height: 40,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 20,
     borderWidth: 1,
     borderColor: COLORS.border,
   },
-  signOutText: { color: COLORS.textMuted, fontSize: 12, fontWeight: '600' },
   scroll: { flexGrow: 1, padding: 20, paddingTop: 4, paddingBottom: 24, gap: 20 },
 
   // Box 1 — Search
@@ -300,10 +312,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  searchBoxIconText: { fontSize: 22 },
   searchBoxTitle: { color: COLORS.text, fontSize: 16, fontWeight: '700' },
   searchBoxSubtitle: { color: COLORS.textMuted, fontSize: 12, marginTop: 3 },
-  searchBoxArrow: { color: COLORS.primaryLight, fontSize: 26, fontWeight: '300' },
 
   // Box 2 — Favorites
   favBoxHeader: {
@@ -331,7 +341,15 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.backgroundCard,
     alignItems: 'center',
   },
-  emptyFavEmoji: { fontSize: 32, marginBottom: 12 },
+  emptyFavIcon: {
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    backgroundColor: 'rgba(229,118,5,0.15)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 12,
+  },
   emptyFavTitle: { color: COLORS.text, fontSize: 15, fontWeight: '700' },
   emptyFavSubtitle: {
     color: COLORS.textMuted,
@@ -358,16 +376,8 @@ const styles = StyleSheet.create({
     paddingVertical: 16,
   },
   favCardTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  favStar: { color: COLORS.primaryLight, fontSize: 13 },
   favCardTitle: { color: COLORS.text, fontSize: 15, fontWeight: '700', flex: 1 },
   favCardSubtitle: { color: COLORS.textSubtle, fontSize: 12, marginTop: 3 },
-  favCardChevron: {
-    color: COLORS.textMuted,
-    fontSize: 22,
-    marginLeft: 12,
-    transform: [{ rotate: '0deg' }],
-  },
-  favCardChevronOpen: { transform: [{ rotate: '90deg' }], color: COLORS.primaryLight },
 
   subCourtsWrap: {
     paddingHorizontal: 16,
@@ -389,7 +399,6 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(229,118,5,0.35)',
   },
   subCourtChipText: { color: COLORS.primaryLight, fontSize: 13, fontWeight: '700' },
-  subCourtChipArrow: { color: COLORS.primaryLight, fontSize: 13, fontWeight: '700' },
   emptySubCourts: { color: COLORS.textSubtle, fontSize: 12, marginTop: 12 },
 
   helper: {

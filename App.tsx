@@ -7,6 +7,7 @@ import { AuthProvider } from './src/contexts/AuthContext';
 import { FavoritesProvider } from './src/contexts/FavoritesContext';
 import RootNavigator from './src/navigation';
 import SplashScreen from './src/screens/Splash/SplashScreen';
+import { useOtaUpdates } from './src/hooks/useOtaUpdates';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -19,6 +20,7 @@ const queryClient = new QueryClient({
 
 export default function App() {
   const [splashDone, setSplashDone] = useState(false);
+  useOtaUpdates(!splashDone);
 
   return (
     <SafeAreaProvider>

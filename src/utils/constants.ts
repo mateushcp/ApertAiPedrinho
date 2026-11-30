@@ -25,9 +25,18 @@ export const CITIES_BY_STATE: Record<string, CityOption[]> = {
     { id: 'setelagoas', value: 'Sete Lagoas' },
     { id: 'perdoes', value: 'Perdões' },
     { id: 'itamarandiba', value: 'Itamarandiba' },
+    { id: 'itaguara', value: 'Itaguara' },
+    { id: 'santaluzia', value: 'Santa Luzia' },
   ],
   ba: [{ id: 'Jequie', value: 'Jequié' }],
 };
+
+export const LINKS = {
+  TERMS: 'https://apertai.com.br/termos-de-uso.pdf',
+  PRIVACY: 'https://apertai.com.br/privacidade/',
+  SUPPORT_EMAIL: 'apertai.adm@gmail.com',
+  SUPPORT_WHATSAPP: 'https://wa.me/5531992048792',
+} as const;
 
 export const COLORS = {
   background: '#0a0a0a',

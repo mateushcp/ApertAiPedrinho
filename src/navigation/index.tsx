@@ -3,6 +3,8 @@ import { ActivityIndicator, View } from 'react-native';
 import { NavigationContainer, DefaultTheme, Theme } from '@react-navigation/native';
 import { createStackNavigator } from '@react-navigation/stack';
 import LoginScreen from '../screens/Login/LoginScreen';
+import SignUpScreen from '../screens/SignUp/SignUpScreen';
+import AccountScreen from '../screens/Account/AccountScreen';
 import HomeScreen from '../screens/Home/HomeScreen';
 import SearchFlowScreen from '../screens/Search/SearchFlowScreen';
 import VideosScreen from '../screens/Videos/VideosScreen';
@@ -22,6 +24,8 @@ export type VideosRouteParams = {
 
 export type RootStackParamList = {
   Login: undefined;
+  SignUp: undefined;
+  Account: undefined;
   Home: undefined;
   SearchFlow: undefined;
   Videos: VideosRouteParams;
@@ -63,6 +67,7 @@ const RootNavigator: React.FC = () => {
             <Stack.Screen name="Home" component={HomeScreen} />
             <Stack.Screen name="SearchFlow" component={SearchFlowScreen} />
             <Stack.Screen name="Videos" component={VideosScreen} />
+            <Stack.Screen name="Account" component={AccountScreen} />
             <Stack.Screen
               name="AddFavorite"
               component={AddFavoriteScreen}
@@ -70,7 +75,10 @@ const RootNavigator: React.FC = () => {
             />
           </>
         ) : (
-          <Stack.Screen name="Login" component={LoginScreen} />
+          <>
+            <Stack.Screen name="Login" component={LoginScreen} />
+            <Stack.Screen name="SignUp" component={SignUpScreen} />
+          </>
         )}
       </Stack.Navigator>
     </NavigationContainer>

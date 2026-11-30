@@ -12,14 +12,17 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useAuth } from '../../contexts/AuthContext';
-import { useGoogleSignIn } from '../../hooks/useGoogleSignIn';
+import { useNavigation } from '@react-navigation/native';
+import { StackNavigationProp } from '@react-navigation/stack';
+import { authErrorMessage, useAuth } from '../../contexts/AuthContext';
+import { RootStackParamList } from '../../navigation';
 import { COLORS } from '../../utils/constants';
 import BackgroundPaths from '../../components/BackgroundPaths';
+import SocialButtons from '../../components/SocialButtons';
 
 const LoginScreen: React.FC = () => {
+  const navigation = useNavigation<StackNavigationProp<RootStackParamList, 'Login'>>();
   const { signIn, resetPassword } = useAuth();
-  const google = useGoogleSignIn();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -37,14 +40,7 @@ const LoginScreen: React.FC = () => {
       await signIn(email, password);
       // Navigation happens automatically via AuthContext state change
     } catch (err: any) {
-      const code = err?.code ?? '';
-      if (code.includes('invalid') || code.includes('wrong') || code.includes('user-not-found')) {
-        setErrorMessage('Email ou senha incorretos.');
-      } else if (code.includes('too-many-requests')) {
-        setErrorMessage('Muitas tentativas. Tente novamente em alguns minutos.');
-      } else {
-        setErrorMessage(err?.message ?? 'Erro ao fazer login.');
-      }
+      setErrorMessage(authErrorMessage(err, 'Erro ao fazer login.'));
     } finally {
       setSubmitting(false);
     }
@@ -57,9 +53,12 @@ const LoginScreen: React.FC = () => {
     }
     try {
       await resetPassword(email);
-      Alert.alert('Redefinir senha', 'Verifique seu email para redefinir a senha.');
+      Alert.alert(
+        'Redefinir senha',
+        'Se existir uma conta com esse email, enviamos um link para criar uma nova senha. Confira também o spam.',
+      );
     } catch (err: any) {
-      Alert.alert('Erro', err?.message ?? 'Não foi possível enviar o email.');
+      Alert.alert('Erro', authErrorMessage(err, 'Não foi possível enviar o email.') ?? '');
     }
   };
 
@@ -92,8 +91,10 @@ const LoginScreen: React.FC = () => {
                 style={styles.input}
                 autoCapitalize="none"
                 autoCorrect={false}
+                autoComplete="email"
                 keyboardType="email-address"
                 textContentType="emailAddress"
+                returnKeyType="next"
               />
 
               <Text style={[styles.label, { marginTop: 16 }]}>Senha</Text>
@@ -105,16 +106,17 @@ const LoginScreen: React.FC = () => {
                   placeholderTextColor={COLORS.textSubtle}
                   style={[styles.input, { flex: 1 }]}
                   secureTextEntry={!showPassword}
+                  autoComplete="current-password"
                   textContentType="password"
+                  returnKeyType="go"
+                  onSubmitEditing={handleLogin}
                 />
                 <Pressable onPress={() => setShowPassword((v) => !v)} style={styles.eyeBtn}>
                   <Text style={styles.eyeText}>{showPassword ? 'Ocultar' : 'Mostrar'}</Text>
                 </Pressable>
               </View>
 
-              {(errorMessage || google.error) && (
-                <Text style={styles.error}>{errorMessage ?? google.error}</Text>
-              )}
+              {errorMessage && <Text style={styles.error}>{errorMessage}</Text>}
 
               <Pressable onPress={handleForgot} style={styles.forgotBtn}>
                 <Text style={styles.forgotText}>Esqueci a senha</Text>
@@ -135,34 +137,20 @@ const LoginScreen: React.FC = () => {
                 )}
               </Pressable>
 
-              {google.available && (
-                <>
-                  <View style={styles.divider}>
-                    <View style={styles.dividerLine} />
-                    <Text style={styles.dividerText}>ou continue com</Text>
-                    <View style={styles.dividerLine} />
-                  </View>
+              <SocialButtons onError={setErrorMessage} />
 
-                  <Pressable
-                    onPress={google.signIn}
-                    disabled={google.disabled || google.busy}
-                    style={({ pressed }) => [
-                      styles.googleBtn,
-                      (pressed || google.busy) && { opacity: 0.85 },
-                      (google.disabled || google.busy) && { opacity: 0.7 },
-                    ]}
-                  >
-                    {google.busy ? (
-                      <ActivityIndicator color={COLORS.text} />
-                    ) : (
-                      <>
-                        <Text style={styles.googleG}>G</Text>
-                        <Text style={styles.googleBtnText}>Continuar com Google</Text>
-                      </>
-                    )}
-                  </Pressable>
-                </>
-              )}
+              <View style={[styles.divider, { marginTop: 28 }]}>
+                <View style={styles.dividerLine} />
+                <Text style={styles.dividerText}>ainda não tem conta?</Text>
+                <View style={styles.dividerLine} />
+              </View>
+
+              <Pressable
+                onPress={() => navigation.navigate('SignUp')}
+                style={({ pressed }) => [styles.secondaryBtn, pressed && { opacity: 0.85 }]}
+              >
+                <Text style={styles.secondaryBtnText}>Criar conta grátis</Text>
+              </Pressable>
             </View>
 
             <Text style={styles.footer}>
@@ -239,25 +227,16 @@ const styles = StyleSheet.create({
   },
   dividerLine: { flex: 1, height: 1, backgroundColor: COLORS.border },
   dividerText: { color: COLORS.textSubtle, fontSize: 11 },
-  googleBtn: {
+  secondaryBtn: {
     marginTop: 14,
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: 'rgba(229,118,5,0.45)',
     borderRadius: 10,
     paddingVertical: 14,
     alignItems: 'center',
-    justifyContent: 'center',
-    flexDirection: 'row',
-    gap: 10,
-    backgroundColor: 'rgba(23,23,23,0.85)',
+    backgroundColor: 'rgba(229,118,5,0.10)',
   },
-  googleG: {
-    color: '#4285F4',
-    fontSize: 18,
-    fontWeight: '900',
-    fontFamily: Platform.OS === 'ios' ? 'Helvetica' : 'sans-serif',
-  },
-  googleBtnText: { color: COLORS.text, fontSize: 14, fontWeight: '600' },
+  secondaryBtnText: { color: COLORS.primaryLight, fontSize: 15, fontWeight: '700' },
   footer: {
     marginTop: 40,
     color: COLORS.textSubtle,

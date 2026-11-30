@@ -1,0 +1,40 @@
+name: OTA Update (EAS Update)
+
+# Push na main com mudanca so-JS/assets -> publica OTA no canal production.
+# Chega nos usuarios sem passar pela loja (runtimeVersion = fingerprint:
+# se o nativo mudou, binarios antigos simplesmente nao recebem o update).
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths-ignore:
+      - '**.md'
+      - '.github/**'
+      - 'fastlane/**'
+
+jobs:
+  ota-update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Publicar OTA
+        env:
+          COMMIT_MSG: ${{ github.event.head_commit.message }}
+        run: |
+          MSG="${COMMIT_MSG%%$'\n'*}"
+          if [ -z "$MSG" ]; then MSG="$(git log -1 --pretty=%s)"; fi
+          eas update --channel production --message "$MSG" --non-interactive

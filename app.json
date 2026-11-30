@@ -1,11 +1,12 @@
 {
   "expo": {
     "name": "Apertai",
-    "slug": "apertai-pedrinho",
-    "version": "0.1.0",
+    "slug": "apertai",
+    "version": "1.0.0",
     "scheme": "apertai",
     "orientation": "portrait",
     "userInterfaceStyle": "dark",
+    "backgroundColor": "#0a0a0a",
     "icon": "./assets/icon.png",
     "splash": {
       "image": "./assets/splash-icon.png",
@@ -14,22 +15,53 @@
     },
     "ios": {
       "supportsTablet": false,
-      "bundleIdentifier": "com.apertai.pedrinho"
+      "bundleIdentifier": "com.apertai.app",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      },
+      "usesAppleSignIn": true
     },
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#0a0a0a"
       },
-      "package": "com.apertai.pedrinho"
+      "package": "com.apertai.app",
+      "edgeToEdgeEnabled": true,
+      "blockedPermissions": [
+        "android.permission.RECORD_AUDIO",
+        "android.permission.SYSTEM_ALERT_WINDOW"
+      ]
     },
     "web": {
       "bundler": "metro",
       "favicon": "./assets/favicon.png"
     },
     "plugins": [
-      "expo-web-browser"
+      "expo-web-browser",
+      "@react-native-community/datetimepicker",
+      "expo-font",
+      [
+        "@react-native-google-signin/google-signin",
+        {
+          "iosUrlScheme": "com.googleusercontent.apps.893772993623-9c2c5h05s4n088fttg5156d8ddgef09o"
+        }
+      ],
+      "expo-apple-authentication"
     ],
-    "owner": "mateushcp"
+    "owner": "mateushcp",
+    "runtimeVersion": {
+      "policy": "fingerprint"
+    },
+    "extra": {
+      "eas": {
+        "projectId": "960b65aa-8d53-47ab-9535-a26b7ae0eb05"
+      }
+    },
+    "updates": {
+      "url": "https://u.expo.dev/960b65aa-8d53-47ab-9535-a26b7ae0eb05",
+      "checkAutomatically": "ON_LOAD",
+      "fallbackToCacheTimeout": 0
+    }
   }
 }
