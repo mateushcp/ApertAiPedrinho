@@ -28,6 +28,9 @@
       "autoIncrement": true,
       "android": {
         "buildType": "app-bundle"
+      },
+      "ios": {
+        "credentialsSource": "local"
       }
     }
   },
@@ -42,7 +45,7 @@
       },
       "android": {
         "serviceAccountKeyPath": "./credentials/android/service-account.json",
-        "track": "internal",
+        "track": "alpha",
         "releaseStatus": "draft"
       }
     }

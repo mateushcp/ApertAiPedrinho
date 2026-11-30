@@ -85,3 +85,4 @@ credentials/
 play-service-account.json
 *.p8
 *.jks
+credentials.json
