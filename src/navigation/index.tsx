@@ -1,6 +1,6 @@
 import React from 'react';
 import { ActivityIndicator, View } from 'react-native';
-import { NavigationContainer, DefaultTheme, Theme } from '@react-navigation/native';
+import { NavigationContainer, DefaultTheme, Theme, LinkingOptions } from '@react-navigation/native';
 import { createStackNavigator } from '@react-navigation/stack';
 import LoginScreen from '../screens/Login/LoginScreen';
 import SignUpScreen from '../screens/SignUp/SignUpScreen';
@@ -34,6 +34,22 @@ export type RootStackParamList = {
 
 const Stack = createStackNavigator<RootStackParamList>();
 
+// Deep links: apertai://buscar, apertai://videos?stateId=mg&cityLabel=...&arenaName=...&subcourt=...
+const linking: LinkingOptions<RootStackParamList> = {
+  prefixes: ['apertai://'],
+  config: {
+    screens: {
+      Login: 'login',
+      SignUp: 'cadastro',
+      Home: '',
+      SearchFlow: 'buscar',
+      Videos: 'videos',
+      Account: 'conta',
+      AddFavorite: 'favoritar',
+    },
+  },
+};
+
 const navTheme: Theme = {
   ...DefaultTheme,
   dark: true,
@@ -60,7 +76,7 @@ const RootNavigator: React.FC = () => {
   }
 
   return (
-    <NavigationContainer theme={navTheme}>
+    <NavigationContainer theme={navTheme} linking={linking}>
       <Stack.Navigator screenOptions={{ headerShown: false }}>
         {user ? (
           <>

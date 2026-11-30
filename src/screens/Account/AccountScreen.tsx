@@ -32,7 +32,9 @@ const AccountScreen: React.FC = () => {
 
   const needsPassword = !!user?.providerData.some((p) => p.providerId === 'password');
   const appVersion = Constants.expoConfig?.version ?? '';
-  const updateLabel = Updates.updateId ? ` · ${Updates.updateId.slice(0, 8)}` : '';
+  // Mostra o ID só quando está rodando um update OTA (ajuda no suporte).
+  const updateLabel =
+    Updates.updateId && !Updates.isEmbeddedLaunch ? ` · ${Updates.updateId.slice(0, 8)}` : '';
 
   const confirmSignOut = () => {
     Alert.alert('Sair', 'Deseja sair da sua conta?', [
