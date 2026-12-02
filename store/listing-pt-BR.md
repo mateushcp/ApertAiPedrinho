@@ -58,6 +58,6 @@ A exclusão de conta fica em: ícone de perfil (canto superior direito) > Exclui
 Coletados e vinculados à identidade, não usados para rastreamento, não compartilhados com terceiros:
 - Nome, email (conta) — funcionalidade do app
 - ID do usuário (Firebase) — funcionalidade do app
-Celular e data de nascimento: usados só na validação do cadastro, não armazenados.
+Cadastro pede só nome, email e senha (idade mínima de 16 anos é declarada no aceite dos termos).
 Criptografia em trânsito: sim. Usuário pode pedir exclusão: sim (no app e por email).
 Sem anúncios, sem SDK de analytics/rastreamento.
